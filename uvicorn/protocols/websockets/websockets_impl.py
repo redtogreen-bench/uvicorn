@@ -275,6 +275,12 @@ class WebSocketProtocol(WebSocketServerProtocol):
                 msg = "ASGI callable should return None, but returned '%s'."
                 self.logger.error(msg, result)
                 await self.handshake_completed_event.wait()
+            elif self.initial_response is not None:
+                # A rejection response was sent. Wait for the websockets
+                # implementation to write it out and close the connection,
+                # otherwise we may close the transport before the response
+                # reaches the client.
+                await self.handshake_completed_event.wait()
             self.transport.close()
 
     async def asgi_send(self, message: "ASGISendEvent") -> None:
